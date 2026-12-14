@@ -114,9 +114,9 @@ Model weights, logs, generated routes and tripinfo files are git-ignored.
 ## Results
 
 <!-- RESULTS:START -->
-_Run `python -m src.evaluate --config configs/experiment.yaml` and then
+_Run in progress. After `python -m src.evaluate --config configs/experiment.yaml` finishes, run
 `python scripts/render_results.py --summary results/summary.csv --readme README.md`
-to fill this section with real numbers._
+to publish the real tables and plots._
 <!-- RESULTS:END -->
 
 ### How to read the metrics
@@ -131,13 +131,12 @@ to fill this section with real numbers._
 RL rows are reported as **mean ± std over 3 training seeds** (each seed averaged
 over 3 evaluation seeds). Baselines have no training seed.
 
-### Plots
+### Plot outputs (after evaluation)
 
-Plots are generated into `results/figures/` by `python -m src.evaluate`:
-
-- `travel_time.png` — average travel time by scenario/method
-- `stopped.png` — average stopped vehicles by scenario/method
-- `training_curves.png` — DQN/PPO episode reward curves
+`src/evaluate.py` writes:
+- `results/figures/travel_time.png`
+- `results/figures/stopped.png`
+- `results/figures/training_curves.png`
 
 ## Repository layout
 

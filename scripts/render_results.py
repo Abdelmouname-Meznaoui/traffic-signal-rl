@@ -57,6 +57,16 @@ def render(summary: pd.DataFrame) -> str:
         "_Values are mean ± std over 3 training seeds (baselines: over 3 evaluation seeds). "
         "Source: `results/summary.csv`._"
     )
+    lines.append("")
+    lines.append("### Plots (from this run)")
+    lines.append("")
+    lines.append('<p align="center">')
+    lines.append('  <img src="results/figures/travel_time.png" alt="Travel time by scenario" width="49%">')
+    lines.append('  <img src="results/figures/stopped.png" alt="Stopped vehicles by scenario" width="49%">')
+    lines.append("</p>")
+    lines.append('<p align="center">')
+    lines.append('  <img src="results/figures/training_curves.png" alt="Training curves" width="720">')
+    lines.append("</p>")
     return "\n".join(lines).strip() + "\n"
 
 
