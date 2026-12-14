@@ -1,0 +1,83 @@
+episode_seconds: 3600
+delta_time: 5
+yellow_time: 2
+min_green: 5
+reward_fn: diff-waiting-time
+results_dir: results
+
+sumo:
+  net_file: assets/single-intersection.net.xml
+  scenario_dir: data/scenarios
+  train_scenario: balanced_600
+  turn_split:
+    left: 0.2
+    straight: 0.6
+    right: 0.2
+  # Hourly vehicles per approach. "balanced_600" is used for training only;
+  # every scenario under eval is unseen at training time.
+  scenarios:
+    balanced_600:
+      n: 600
+      e: 600
+      s: 600
+      w: 600
+    unseen_high:
+      n: 900
+      e: 900
+      s: 900
+      w: 900
+    unseen_asym_ew:
+      n: 350
+      e: 900
+      s: 350
+      w: 900
+    unseen_asym_ns:
+      n: 900
+      e: 350
+      s: 900
+      w: 350
+    unseen_low:
+      n: 300
+      e: 300
+      s: 300
+      w: 300
+
+train:
+  algos: [dqn, ppo]
+  seeds: [0, 1, 2]
+  total_timesteps: 40000
+  dqn:
+    learning_rate: 0.0005
+    buffer_size: 50000
+    learning_starts: 1000
+    batch_size: 64
+    tau: 1.0
+    gamma: 0.99
+    train_freq: 4
+    gradient_steps: 1
+    target_update_interval: 500
+    exploration_fraction: 0.30
+    exploration_initial_eps: 1.0
+    exploration_final_eps: 0.05
+    max_grad_norm: 10
+    policy_kwargs:
+      net_arch: [64, 64]
+  ppo:
+    learning_rate: 0.0003
+    n_steps: 1024
+    batch_size: 256
+    n_epochs: 10
+    gamma: 0.99
+    gae_lambda: 0.95
+    clip_range: 0.2
+    ent_coef: 0.01
+    vf_coef: 0.5
+    max_grad_norm: 0.5
+    policy_kwargs:
+      net_arch:
+        pi: [64, 64]
+        vf: [64, 64]
+
+eval:
+  scenarios: [unseen_high, unseen_asym_ew, unseen_asym_ns, unseen_low]
+  seeds: [1001, 1002, 1003]

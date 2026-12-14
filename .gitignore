@@ -1,0 +1,31 @@
+# Environments
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Generated scenarios, logs, model weights (never commit)
+data/*
+!data/.gitkeep
+artifacts/
+models/
+*.zip
+*.joblib
+*.pkl
+*.xml.bak
+
+# Secrets
+.env
+.env.*
+*.key
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

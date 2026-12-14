@@ -1,0 +1,9 @@
+# Minimal dependencies for the fast test suite (no torch / SB3).
+numpy
+pandas
+PyYAML==6.0.4
+gymnasium==1.4.0
+pettingzoo==1.28.0
+sumo-rl==1.4.5
+eclipse-sumo==1.26.0
+pytest==9.2.0

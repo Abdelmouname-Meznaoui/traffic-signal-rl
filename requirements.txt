@@ -1,0 +1,11 @@
+numpy==2.5.5
+pandas==3.1.2
+matplotlib==3.11.2
+PyYAML==6.0.4
+gymnasium==1.4.0
+pettingzoo==1.28.0
+sumo-rl==1.4.5
+eclipse-sumo==1.26.0
+stable-baselines3==2.9.2
+torch==2.15.0
+pytest==9.2.0
