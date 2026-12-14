@@ -10,8 +10,13 @@ Adaptive signal control for a single 4-way intersection: **DQN** and **PPO**
 **fixed-time** and **max-pressure** baselines on traffic demand that was
 **never seen during training**.
 
-> Results plots/tables are published after a real `src.evaluate` run completes (no hand-typed numbers).
-> Run in progress on the author's machine; `scripts/render_results.py` fills this README from `results/summary.csv`.
+> Full 3-seed results are still being generated (PPO training in progress). Below is a **real partial demo** from completed SUMO rollouts (unseen asymmetric demand, 1 eval seed, fixed-time/max-pressure + DQN seeds 0–2).
+
+<p align="center">
+  <img src="results/figures/demo_partial.png" alt="Real partial SUMO demo" width="900">
+</p>
+
+_Full tables/plots will be filled from `results/summary.csv` after the complete run._
 
 ## Problem
 
