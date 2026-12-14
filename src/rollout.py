@@ -36,6 +36,16 @@ def run_episode(
             raise RuntimeError(f"episode exceeded {max_steps} decision steps")
 
     final_info = dict(info)
+    # SUMO/sumo-rl do not expose cumulative departed in info; capture it here.
+    try:
+        running = int(env.sumo.vehicle.getIDCount())
+        arrived = int(env.sumo.simulation.getArrivedNumber())
+        # best-effort: at episode end departed ~= arrived + still-running
+        # (vehicles not yet inserted are counted separately via expected_departed)
+        final_info.setdefault("system_total_running", float(running))
+        final_info.setdefault("system_total_arrived_step", float(arrived))
+    except Exception:
+        pass
     env.close()
     return {
         "final_info": final_info,

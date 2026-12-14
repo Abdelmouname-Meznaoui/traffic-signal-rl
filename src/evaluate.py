@@ -99,8 +99,10 @@ def evaluate_all(cfg: dict[str, Any], root: Path = ROOT) -> tuple[pd.DataFrame, 
 
                 out = run_episode(env, policy)
                 trips = parse_tripinfo(trip_path)
+                demand = cfg["sumo"]["scenarios"][scenario]
+                expected = sum(float(demand[k]) for k in ("n","e","s","w")) * (int(cfg["episode_seconds"]) / 3600.0)
                 metrics = episode_metrics(
-                    trips, out["final_info"], out["stopped"]
+                    trips, out["final_info"], out["stopped"], expected_departed=expected
                 )
                 row = {
                     "scenario": scenario,

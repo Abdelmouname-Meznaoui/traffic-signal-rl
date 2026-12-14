@@ -42,6 +42,7 @@ def episode_metrics(
     trips: pd.DataFrame,
     final_info: dict[str, Any],
     stopped_per_step: Iterable[float],
+    expected_departed: float | None = None,
 ) -> dict[str, float]:
     """Summarise one episode.
 
@@ -54,6 +55,12 @@ def episode_metrics(
     completed = int(len(trips))
     departed = float(final_info.get("system_total_departed", 0) or 0)
     teleported = float(final_info.get("system_total_teleported", 0) or 0)
+    if departed <= 0:
+        # Fallback: completed trips + vehicles still running at episode end.
+        running = float(final_info.get("system_total_running", 0) or 0)
+        departed = completed + running
+    if departed <= 0 and expected_departed is not None:
+        departed = float(expected_departed)
     return {
         "completed": float(completed),
         "departed": departed,
