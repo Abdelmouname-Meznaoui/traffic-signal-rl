@@ -10,12 +10,8 @@ Adaptive signal control for a single 4-way intersection: **DQN** and **PPO**
 **fixed-time** and **max-pressure** baselines on traffic demand that was
 **never seen during training**.
 
-<p align="center">
-  <img src="results/figures/travel_time.png" alt="Average travel time by scenario and method" width="900">
-</p>
-
-> The plot above is generated from real SUMO rollouts by `python -m src.evaluate`.
-> The summary table below is filled from `results/summary.csv` (no hand-typed numbers).
+> Results plots/tables are published after a real `src.evaluate` run completes (no hand-typed numbers).
+> Run in progress on the author's machine; `scripts/render_results.py` fills this README from `results/summary.csv`.
 
 ## Problem
 
@@ -137,13 +133,11 @@ over 3 evaluation seeds). Baselines have no training seed.
 
 ### Plots
 
-<p align="center">
-  <img src="results/figures/travel_time.png" alt="Travel time" width="49%">
-  <img src="results/figures/stopped.png" alt="Stopped vehicles" width="49%">
-</p>
-<p align="center">
-  <img src="results/figures/training_curves.png" alt="Training curves" width="700">
-</p>
+Plots are generated into `results/figures/` by `python -m src.evaluate`:
+
+- `travel_time.png` — average travel time by scenario/method
+- `stopped.png` — average stopped vehicles by scenario/method
+- `training_curves.png` — DQN/PPO episode reward curves
 
 ## Repository layout
 
