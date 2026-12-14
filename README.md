@@ -1,25 +1,47 @@
 # Traffic Signal Control with Deep RL (SUMO)
 
-Single-intersection adaptive traffic-signal control: **DQN** and **PPO**
-(Stable-Baselines3) against two non-learned baselines, **fixed-time** and
-**max-pressure**, evaluated on traffic demand that was **never seen during
-training**.
+![Python](https://img.shields.io/badge/python-3.12-blue)
+![SUMO](https://img.shields.io/badge/simulator-Eclipse%20SUMO-orange)
+![RL](https://img.shields.io/badge/RL-DQN%20%7C%20PPO-6f42c1)
+![License](https://img.shields.io/badge/license-MIT-green)
 
-![travel time](results/figures/travel_time.png)
+Adaptive signal control for a single 4-way intersection: **DQN** and **PPO**
+(Stable-Baselines3) learn when to switch phases, and are evaluated against
+**fixed-time** and **max-pressure** baselines on traffic demand that was
+**never seen during training**.
+
+<p align="center">
+  <img src="results/figures/travel_time.png" alt="Average travel time by scenario and method" width="900">
+</p>
+
+> The plot above is generated from real SUMO rollouts by `python -m src.evaluate`.
+> The summary table below is filled from `results/summary.csv` (no hand-typed numbers).
 
 ## Problem
 
-A four-way signalised intersection has four conflicting movements. A fixed
-program splits green time evenly, which wastes capacity whenever demand is
-asymmetric. This project asks a narrow, testable question:
+A fixed signal program splits green time evenly, which wastes capacity when
+demand is asymmetric. This project asks a narrow, testable question:
 
-> Given only loop-detector state from the junction, can a small deep-RL agent
-> learn a switching policy that beats fixed-time and matches or beats the
-> model-based max-pressure controller *on unseen demand patterns*?
+> Given only junction loop-detector state, can a small deep-RL agent learn a
+> phase-switching policy that generalises to *unseen demand patterns* better
+> than fixed-time, and how does it compare with max-pressure?
 
-The agent picks the next green phase at every decision point. It sees the
-current phase, minimum-green flag, and per-lane density/queue, and is rewarded
-with the reduction in total waiting time between decision points.
+**What the agent controls**
+- action: which green phase to serve next (4 green phases, chosen every 5 s)
+- observation: current phase one-hot + min-green flag + per-lane density/queue
+- reward: `diff-waiting-time` (reduction in accumulated waiting time)
+
+```text
+                 N
+                 |
+              ___|___
+             |       |
+        W ---|   ■   |--- E      ■ = signalised junction
+             |_______|          4 approaches x (left / straight / right)
+                 |              4 green phases + yellow transitions
+                 |
+                 S
+```
 
 ## Data and network
 
@@ -52,43 +74,42 @@ per-episode offset), so both demand *and* vehicle-arrival randomness are unseen.
 
 ## Method
 
-- **Environment**: [sumo-rl](https://github.com/LucasAlegre/sumo-rl) 1.4.5
-  `SumoEnvironment`, `single_agent=True`, `reward_fn=diff-waiting-time`.
-- **DQN**: MLP `[64, 64]`, lr 5e-4, buffer 50k, `learning_starts=1000`,
-  `train_freq=4`, target update 500, ε 1.0 → 0.05 over 30 % of training.
-- **PPO**: MLP `[64, 64]` for policy and value, lr 3e-4, `n_steps=1024`,
-  `batch_size=256`, 10 epochs, `ent_coef=0.01`.
-- **Fixed-time baseline**: the network's static 33/6 s programme
-  (`fixed_ts=True` in sumo-rl), i.e. the agent is bypassed.
-- **Max-pressure baseline**: at each decision point, pick the green phase with
-  the largest (upstream vehicles − downstream vehicles) over the movements it
-  serves; ties keep the current phase (`src/policies.py`).
-- 40 000 training timesteps per agent × 3 seeds × 2 algorithms, CPU only.
+| Component | Choice |
+|---|---|
+| Simulator | [Eclipse SUMO](https://eclipse.dev/sumo/) via [sumo-rl](https://github.com/LucasAlegre/sumo-rl) 1.4.5 |
+| Env | `SumoEnvironment`, `single_agent=True`, `delta_time=5s`, `yellow=2s`, `min_green=5s` |
+| Reward | `diff-waiting-time` |
+| DQN | SB3, MLP `[64,64]`, lr 5e-4, buffer 50k, train_freq 4, target update 500, ε 1.0→0.05 |
+| PPO | SB3, MLP `[64,64]`, lr 3e-4, n_steps 1024, batch 256, 10 epochs, ent_coef 0.01 |
+| Fixed-time | network's static programme (`fixed_ts=True`) |
+| Max-pressure | green phase with max `(incoming - outgoing)` queue pressure; ties keep current phase |
+| Budget | 40k timesteps × 3 seeds × 2 algos (CPU) |
 
-A wrapper advances the SUMO seed on every training episode
-(`src/envs.py::EpisodeSeedWrapper`) so the agent does not overfit a single
-vehicle-departure sequence.
+Training uses `EpisodeSeedWrapper` (`src/envs.py`) to advance the SUMO seed on
+every episode, so the agent does not overfit a single arrival sequence.
 
-## How to run
+## Quickstart
 
-Requires Python 3.12 and [Eclipse SUMO](https://eclipse.dev/sumo/). The pip
-wheel ships the binaries, and `src/sumo_setup.py` finds them and sets
-`SUMO_HOME` automatically.
+Requires Python 3.12. The `eclipse-sumo` pip wheel ships the SUMO binaries;
+`src/sumo_setup.py` locates them and sets `SUMO_HOME` automatically.
 
 ```bash
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-# 1. generate the deterministic route files
+# 1) deterministic demand scenarios
 .venv/bin/python scripts/make_scenarios.py --config configs/experiment.yaml
 
-# 2. train DQN + PPO for 3 seeds (writes artifacts/models, artifacts/logs)
+# 2) train DQN + PPO (3 seeds)  -> artifacts/models/, results/train_runs.csv
 .venv/bin/python -m src.train --config configs/experiment.yaml
 
-# 3. evaluate all methods on the unseen scenarios (writes results/)
+# 3) evaluate on unseen demand   -> results/summary.csv, results/figures/*.png
 .venv/bin/python -m src.evaluate --config configs/experiment.yaml
 
-# tests
+# 4) refresh the README results block from real CSV
+.venv/bin/python scripts/render_results.py --summary results/summary.csv --readme README.md
+
+# tests (fast; includes a tiny SUMO smoke episode)
 .venv/bin/python -m pytest -q
 ```
 
@@ -97,37 +118,72 @@ Model weights, logs, generated routes and tripinfo files are git-ignored.
 ## Results
 
 <!-- RESULTS:START -->
-_Training and evaluation runs are in progress; this section is filled from
-`results/summary.csv` only after the executed runs finish._
+_Run `python -m src.evaluate --config configs/experiment.yaml` and then
+`python scripts/render_results.py --summary results/summary.csv --readme README.md`
+to fill this section with real numbers._
 <!-- RESULTS:END -->
 
-Metrics are computed from SUMO `tripinfo` output:
+### How to read the metrics
 
-- **avg travel time** and **avg waiting time** (s) over completed trips;
-- **completion rate** = completed trips / departed vehicles, so vehicles still
-  stuck at the end of the episode are not silently dropped;
-- **avg stopped** = mean number of vehicles with speed < 0.1 m/s at decision
-  points.
+| Metric | Meaning |
+|---|---|
+| Avg travel time (s) | mean trip duration over **completed** trips |
+| Avg waiting time (s) | mean waiting time over completed trips |
+| Avg stopped | mean halted vehicles (<0.1 m/s) per decision step |
+| Completion rate | completed / departed (keeps unfinished vehicles visible) |
 
-RL rows report mean ± std over the 3 training seeds; within a training seed the
-3 evaluation seeds are averaged first.
+RL rows are reported as **mean ± std over 3 training seeds** (each seed averaged
+over 3 evaluation seeds). Baselines have no training seed.
+
+### Plots
+
+<p align="center">
+  <img src="results/figures/travel_time.png" alt="Travel time" width="49%">
+  <img src="results/figures/stopped.png" alt="Stopped vehicles" width="49%">
+</p>
+<p align="center">
+  <img src="results/figures/training_curves.png" alt="Training curves" width="700">
+</p>
+
+## Repository layout
+
+```text
+.
+├── assets/                  # SUMO network (from sumo-rl, MIT)
+├── configs/experiment.yaml  # scenarios, hyperparams, seeds
+├── scripts/
+│   ├── make_scenarios.py    # generate deterministic .rou.xml demand files
+│   └── render_results.py    # write real summary.csv numbers into README
+├── src/
+│   ├── scenarios.py         # demand -> SUMO route XML
+│   ├── envs.py              # SUMO env + per-episode seeding
+│   ├── policies.py          # fixed-time / max-pressure baselines
+│   ├── train.py             # DQN/PPO training (SB3)
+│   ├── evaluate.py          # rollout + metrics + plots
+│   └── metrics.py           # tripinfo parsing
+├── tests/                   # unit tests + tiny SUMO smoke test
+├── results/                 # generated CSV/JSON/plots (real runs only)
+└── .github/workflows/ci.yml # fast tests on a tiny sample
+```
 
 ## Limitations
 
-- One intersection, one incoming lane per approach, synthetic demand: results
-  do not transfer to networks with turning bays, pedestrians or multi-lane
-  spillback.
-- 40 000 timesteps is short. Longer training usually helps DQN more than PPO,
-  so the gap between the two is a statement about this budget, not about the
-  algorithms in general.
-- The reward is waiting-time difference, not throughput; a policy can look good
-  on waiting time while leaving vehicles unserved, which is why completion rate
-  is reported alongside it.
-- Max-pressure uses exact lane counts from the simulator and is a strong
-  baseline; an RL agent beating it is not guaranteed and is not claimed here
-  without the numbers below.
-- Fixed-time is the network's built-in programme, not a tuned Webster
-  plan, so it is a conservative lower bound.
+- **Toy scale**: one intersection, one lane per approach, synthetic demand. Not a
+  claim about real-city networks.
+- **Short budget**: 40k timesteps. DQN/PPO ranking can change with longer training.
+- **Reward != throughput**: waiting-time reward can hide unserved vehicles, so
+  completion rate is reported alongside travel/waiting time.
+- **Strong baseline**: max-pressure uses exact simulator lane counts.
+- **Conservative fixed-time**: the network's built-in static programme, not a
+  tuned Webster plan.
+
+## Reproducibility notes
+
+- Fixed random seeds for Python/NumPy/PyTorch and per-episode SUMO seeds.
+- Train/test demand scenarios are disjoint; evaluation uses separate seeds.
+- No datasets, model weights, or secrets are committed (`.gitignore`).
+- Every number in the results table comes from `results/summary.csv` produced by
+  `src/evaluate.py`.
 
 ## License
 

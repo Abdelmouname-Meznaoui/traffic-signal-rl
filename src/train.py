@@ -51,9 +51,12 @@ def train_all(cfg: dict[str, Any], root: Path = ROOT) -> pd.DataFrame:
     os.chdir(root)
     from stable_baselines3.common.monitor import Monitor
 
-    import sumo_rl
     from src.envs import EpisodeSeedWrapper, make_env
     from src.scenarios import ensure_scenarios
+    from src.sumo_setup import configure_sumo
+
+    configure_sumo()
+    import sumo_rl
 
     routes = ensure_scenarios(cfg, root)
     train_scenario = cfg["sumo"]["train_scenario"]
